@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+{% block title %}Payment — {{ car.car_name }} {{ car.model }}{% endblock %}
+
+{% block head %}
+<style>
+.pay-wrap{max-width:860px;margin:0 auto;display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;}
+.pay-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;}
+.section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:16px;}
+
+/* Method tabs */
+.method-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:24px;}
+.method-tab{border:2px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;transition:all .15s;background:var(--surface);}
+.method-tab:hover{border-color:#a5b4fc;background:#eef2ff;}
+.method-tab.active{border-color:var(--accent);background:#eef2ff;}
+.method-tab input[type=radio]{display:none;}
+.method-tab .tab-icon{font-size:24px;margin-bottom:6px;}
+.method-tab .tab-label{font-size:13px;font-weight:600;color:var(--text);}
+.method-tab .tab-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
+
+/* Card visual */
+.card-visual{background:linear-gradient(135deg,#1a1f36 0%,#2d3561 60%,#4f46e5 100%);border-radius:16px;padding:24px;color:white;margin-bottom:20px;position:relative;overflow:hidden;min-height:160px;}
+.card-visual::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.06);}
+.card-visual::after{content:'';position:absolute;bottom:-60px;left:-20px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.04);}
+.card-chip{width:42px;height:32px;background:linear-gradient(135deg,#ffd700,#ffa500);border-radius:6px;margin-bottom:20px;display:flex;align-items:center;justify-content:center;}
+.card-chip-lines{width:28px;height:20px;border:1px solid rgba(0,0,0,.2);border-radius:3px;display:grid;grid-template-rows:repeat(3,1fr);gap:2px;padding:3px;}
+.card-chip-line{background:rgba(0,0,0,.15);border-radius:1px;}
+.card-number-display{font-size:19px;letter-spacing:3px;font-family:monospace;margin-bottom:16px;color:rgba(255,255,255,.95);}
+.card-info-row{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.5px;}
+.card-info-val{font-size:13px;color:white;font-weight:500;margin-top:2px;}
+.card-network{position:absolute;top:20px;right:20px;font-size:28px;}
+
+/* Form fields */
+.field-row{display:grid;gap:12px;}
+.field-row.two{grid-template-columns:1fr 1fr;}
+.field-row.three{grid-template-columns:2fr 1fr 1fr;}
+.field-group{position:relative;}
+.field-group label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.field-group input, .field-group select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:15px;font-family:inherit;background:var(--surface);color:var(--text);transition:all .15s;outline:none;}
+.field-group input:focus, .field-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.1);}
+.field-group input.error-field{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.1);}
+.field-icon{position:absolute;right:12px;top:35px;font-size:16px;color:var(--text-muted);}
+.card-number-input{font-family:monospace;letter-spacing:2px;}
+
+/* Bank selector */
+.bank-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
+.bank-btn{border:1.5px solid var(--border);border-radius:8px;padding:8px 6px;text-align:center;cursor:pointer;font-size:11px;font-weight:600;color:var(--text-muted);transition:all .15s;background:var(--surface);}
+.bank-btn:hover,.bank-btn.selected{border-color:var(--accent);color:var(--accent);background:#eef2ff;}
+.bank-logo{font-size:18px;display:block;margin-bottom:3px;}
+
+/* EMI section */
+.emi-plans{display:flex;flex-direction:column;gap:10px;}
+.emi-plan{border:1.5px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:14px;}
+.emi-plan:hover{border-color:#a5b4fc;}
+.emi-plan.selected{border-color:var(--accent);background:#eef2ff;}
+.emi-plan input[type=radio]{display:none;}
+.emi-radio{width:18px;height:18px;border:2px solid var(--border);border-radius:50%;flex-shrink:0;transition:all .15s;display:flex;align-items:center;justify-content:center;}
+.emi-plan.selected .emi-radio{border-color:var(--accent);background:var(--accent);}
+.emi-plan.selected .emi-radio::after{content:'';width:6px;height:6px;background:white;border-radius:50%;}
+.emi-plan-info{flex:1;}
+.emi-plan-top{display:flex;justify-content:space-between;align-items:center;}
+.emi-monthly{font-size:17px;font-weight:700;color:var(--accent);}
+.emi-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;}
+.emi-badge.free{background:#d1fae5;color:#065f46;}
+.emi-badge.paid{background:#fef3c7;color:#92400e;}
+.emi-sub{font-size:12px;color:var(--text-muted);margin-top:3px;}
+
+/* Summary card */
+.summary-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;}
+.summary-row:last-of-type{border-bottom:none;}
+.summary-row.total{font-weight:700;font-size:16px;padding-top:14px;border-top:2px solid var(--border);border-bottom:none;margin-top:4px;}
+.summary-label{color:var(--text-muted);}
+.summary-val{color:var(--text);font-weight:500;}
+
+/* Security strip */
+.security-strip{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:12px;color:#166534;margin-top:16px;}
+
+/* Pay button */
+.pay-btn{width:100%;padding:16px;background:var(--accent);color:white;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;transition:all .2s;margin-top:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;}
+.pay-btn:hover{background:#6366f1;transform:translateY(-1px);box-shadow:0 6px 20px rgba(79,70,229,.35);}
+.pay-btn:active{transform:translateY(0);}
+
+/* Processing overlay */
+.processing-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:20px;}
+.processing-overlay.show{display:flex;}
+.spinner{width:52px;height:52px;border:4px solid rgba(255,255,255,.2);border-top-color:white;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.processing-text{color:white;font-size:16px;font-weight:600;}
+.processing-sub{color:rgba(255,255,255,.6);font-size:13px;}
+
+.alert-error{background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:10px;padding:12px 16px;font-size:13px;margin-bottom:16px;}
+.alert-error ul{margin:6px 0 0 16px;}
+
+@media(max-width:768px){.pay-wrap{grid-template-columns:1fr;}.field-row.three{grid-template-columns:1fr 1fr;}}
+</style>
+{% endblock %}
+
+{% block topnav %}<a href="/customer">← Dashboard</a>{% endblock %}
+
+{% block content %}
+
+<!-- Processing overlay -->
+<div class="processing-overlay" id="processing-overlay">
+  <div class="spinner"></div>
+  <div class="processing-text">Processing your payment...</div>
+  <div class="processing-sub" id="processing-sub">Contacting bank securely</div>
+</div>
+
+<div class="page-header" style="max-width:860px;margin:0 auto 20px;">
+  <h1>Complete Your Purchase</h1>
+  <p>You're buying <strong>{{ car.car_name }} {{ car.model }}</strong> — secure checkout</p>
+</div>
+
+{% if errors %}
+<div style="max-width:860px;margin:0 auto 16px;">
+  <div class="alert-error">
+    <strong>Please fix the following:</strong>
+    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+</div>
+{% endif %}
+
+<div class="pay-wrap">
+
+  <!-- LEFT: Payment form -->
+  <div>
+    <form method="post" action="/customer/payment/process" id="payment-form">
+      <input type="hidden" name="car_id" value="{{ car.car_id }}">
+      <input type="hidden" name="payment_method" id="payment_method_input" value="{{ prefill.payment_method if prefill else 'debit_card' }}">
+      <input type="hidden" name="emi_months" id="emi_months_input" value="{{ prefill.emi_months if prefill else '' }}">
+
+      <!-- Step 1: Choose method -->
+      <div class="pay-card" style="margin-bottom:16px;">
+        <div class="section-title">1 — Payment Method</div>
+        <div class="method-tabs">
+          <label class="method-tab {% if not prefill or prefill.payment_method == 'debit_card' %}active{% endif %}" onclick="switchMethod('debit_card',this)">
+            <div class="tab-icon">💳</div>
+            <div class="tab-label">Debit Card</div>
+            <div class="tab-sub">Instant payment</div>
+          </label>
+          <label class="method-tab {% if prefill and prefill.payment_method == 'credit_card' %}active{% endif %}" onclick="switchMethod('credit_card',this)">
+            <div class="tab-icon">🏦</div>
+            <div class="tab-label">Credit Card</div>
+            <div class="tab-sub">Rewards & offers</div>
+          </label>
+          <label class="method-tab {% if prefill and prefill.payment_method == 'emi' %}active{% endif %}" onclick="switchMethod('emi',this)">
+            <div class="tab-icon">📅</div>
+            <div class="tab-label">EMI</div>
+            <div class="tab-sub">Easy installments</div>
+          </label>
+        </div>
+
+        <!-- Step 2: Card preview -->
+        <div id="card-section">
+          <div class="card-visual">
+            <div class="card-network" id="card-network">💳</div>
+            <div class="card-chip">
+              <div class="card-chip-lines">
+                <div class="card-chip-line"></div><div class="card-chip-line"></div><div class="card-chip-line"></div>
+              </div>
+            </div>
+            <div class="card-number-display" id="card-display">•••• •••• •••• ••••</div>
+            <div class="card-info-row">
+              <div>
+                <div>Card Holder</div>
+                <div class="card-info-val" id="holder-display">YOUR NAME</div>
+              </div>
+              <div>
+                <div>Expires</div>
+                <div class="card-info-val" id="expiry-display">MM/YY</div>
+              </div>
+              <div>
+                <div>Bank</div>
+                <div class="card-info-val" id="bank-display">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bank quick-select -->
+          <div class="section-title" style="margin-top:4px;">Select Your Bank</div>
+          <div class="bank-grid" id="bank-grid">
+            <div class="bank-btn" onclick="selectBank('SBI','🏛️',this)"><span class="bank-logo">🏛️</span>SBI</div>
+            <div class="bank-btn" onclick="selectBank('HDFC','🔵',this)"><span class="bank-logo">🔵</span>HDFC</div>
+            <div class="bank-btn" onclick="selectBank('ICICI','🟠',this)"><span class="bank-logo">🟠</span>ICICI</div>
+            <div class="bank-btn" onclick="selectBank('Axis','🟣',this)"><span class="bank-logo">🟣</span>Axis</div>
+            <div class="bank-btn" onclick="selectBank('Kotak','🔴',this)"><span class="bank-logo">🔴</span>Kotak</div>
+            <div class="bank-btn" onclick="selectBank('Yes Bank','🟢',this)"><span class="bank-logo">🟢</span>Yes</div>
+            <div class="bank-btn" onclick="selectBank('PNB','🟡',this)"><span class="bank-logo">🟡</span>PNB</div>
+            <div class="bank-btn" onclick="selectBank('Other','🏦',this)"><span class="bank-logo">🏦</span>Other</div>
+          </div>
+          <input type="hidden" name="card_bank" id="card_bank_input" value="{{ prefill.card_bank if prefill else '' }}">
+
+          <!-- Card fields -->
+          <div class="field-row" style="margin-bottom:12px;">
+            <div class="field-group">
+              <label>Card Number</label>
+              <input type="text" name="card_number" id="card_number" class="card-number-input form-control"
+                     placeholder="1234  5678  9012  3456" maxlength="19"
+                     oninput="formatCardNumber(this)" autocomplete="cc-number">
+              <span class="field-icon" id="card-type-icon">💳</span>
+            </div>
+          </div>
+          <div class="field-row" style="margin-bottom:12px;">
+            <div class="field-group">
+              <label>Cardholder Name</label>
+              <input type="text" name="card_holder" id="card_holder" class="form-control"
+                     placeholder="As printed on card" oninput="updateHolder(this.value)"
+                     value="{{ prefill.card_holder if prefill else '' }}" autocomplete="cc-name">
+            </div>
+          </div>
+          <div class="field-row two">
+            <div class="field-group">
+              <label>Expiry Date</label>
+              <input type="text" name="card_expiry" id="card_expiry" class="form-control"
+                     placeholder="MM / YY" maxlength="7"
+                     oninput="formatExpiry(this)" value="{{ prefill.card_expiry if prefill else '' }}"
+                     autocomplete="cc-exp">
+            </div>
+            <div class="field-group">
+              <label>CVV / CVC</label>
+              <input type="password" name="card_cvv" id="card_cvv" class="form-control"
+                     placeholder="•••" maxlength="3" autocomplete="cc-csc">
+              <span class="field-icon">🔒</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- EMI section (hidden unless EMI selected) -->
+        <div id="emi-section" style="display:none;">
+          <div class="section-title">Choose EMI Plan</div>
+          <div class="emi-plans">
+            {% for plan in emi_options %}
+            <div class="emi-plan {% if prefill and prefill.emi_months == plan.months %}selected{% endif %}"
+                 onclick="selectEmi({{ plan.months }}, this)">
+              <div class="emi-radio"></div>
+              <div class="emi-plan-info">
+                <div class="emi-plan-top">
+                  <span class="emi-monthly">₹{{ "{:,.0f}".format(plan.monthly) }}/mo</span>
+                  <span class="emi-badge {% if plan.rate == 0 %}free{% else %}paid{% endif %}">
+                    {% if plan.rate == 0 %}0% Interest{% else %}{{ plan.rate }}% p.a.{% endif %}
+                  </span>
+                </div>
+                <div class="emi-sub">
+                  {{ plan.months }} months
+                  {% if plan.extra > 0 %} · Total ₹{{ "{:,.0f}".format(plan.total) }} (₹{{ "{:,.0f}".format(plan.extra) }} interest)
+                  {% else %} · Total ₹{{ "{:,.0f}".format(plan.total) }} · No extra charges!
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:12px;">
+            💡 EMI is processed through your credit card. Enter card details above after selecting a plan.
+          </p>
+        </div>
+      </div>
+
+      <!-- Security badges -->
+      <div class="security-strip">
+        <span style="font-size:20px;">🔐</span>
+        <span>256-bit SSL encrypted · RBI compliant · PCI-DSS certified payment gateway</span>
+      </div>
+
+      <button type="button" class="pay-btn" onclick="submitPayment()">
+        🔒 <span id="pay-btn-label">Pay ₹{{ "{:,.0f}".format(car.price) }}</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- RIGHT: Order summary -->
+  <div>
+    <div class="pay-card" style="position:sticky;top:80px;">
+      <div class="section-title">Order Summary</div>
+      <div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:16px;display:flex;gap:14px;align-items:center;">
+        <div style="font-size:36px;">🚘</div>
+        <div>
+          <div style="font-weight:700;font-size:15px;">{{ car.car_name }}</div>
+          <div style="font-size:13px;color:var(--text-muted);">{{ car.model }}</div>
+        </div>
+      </div>
+
+      <div class="summary-row">
+        <span class="summary-label">Ex-showroom price</span>
+        <span class="summary-val">₹{{ "{:,.0f}".format(car.price) }}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Road tax (est.)</span>
+        <span class="summary-val">₹{{ "{:,.0f}".format(car.price * 0.09) }}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Registration</span>
+        <span class="summary-val">₹{{ "{:,.0f}".format(car.price * 0.02) }}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Insurance (1st yr)</span>
+        <span class="summary-val">₹{{ "{:,.0f}".format(car.price * 0.03) }}</span>
+      </div>
+      <div class="summary-row total">
+        <span>On-road Price</span>
+        <span style="color:var(--accent);">₹{{ "{:,.0f}".format(car.price * 1.14) }}</span>
+      </div>
+
+      <div id="emi-summary" style="display:none;margin-top:14px;background:#eef2ff;border-radius:10px;padding:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">EMI BREAKDOWN</div>
+        <div id="emi-summary-content" style="font-size:13px;color:var(--text);"></div>
+      </div>
+
+      <div style="margin-top:16px;font-size:12px;color:var(--text-muted);line-height:1.6;">
+        ✅ Instant booking confirmation<br>
+        ✅ Free delivery within city<br>
+        ✅ 7-day return policy<br>
+        ✅ 1-year warranty included
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.pay-wrap -->
+
+<script>
+const carPrice = {{ car.price }};
+const emiData = {
+  {% for plan in emi_options %}
+  {{ plan.months }}: { monthly: {{ plan.monthly }}, total: {{ plan.total }}, rate: {{ plan.rate }}, extra: {{ plan.extra }} },
+  {% endfor %}
+};
+let currentMethod = '{{ prefill.payment_method if prefill else "debit_card" }}';
+let selectedEmi = {{ prefill.emi_months if prefill and prefill.emi_months else 'null' }};
+
+// ── Method switching ───────────────────────────────────────────────────────
+function switchMethod(method, el) {
+  currentMethod = method;
+  document.getElementById('payment_method_input').value = method;
+  document.querySelectorAll('.method-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+
+  if (method === 'emi') {
+    document.getElementById('emi-section').style.display = 'block';
+    updatePayBtn();
+  } else {
+    document.getElementById('emi-section').style.display = 'none';
+    document.getElementById('emi-summary').style.display = 'none';
+    document.getElementById('pay-btn-label').textContent = 'Pay ₹' + carPrice.toLocaleString('en-IN');
+  }
+
+  // Update card visual colour
+  const visual = document.querySelector('.card-visual');
+  if (method === 'credit_card') {
+    visual.style.background = 'linear-gradient(135deg,#1e3a5f 0%,#155e75 60%,#0891b2 100%)';
+  } else if (method === 'emi') {
+    visual.style.background = 'linear-gradient(135deg,#1a1f36 0%,#4c1d95 60%,#7c3aed 100%)';
+  } else {
+    visual.style.background = 'linear-gradient(135deg,#1a1f36 0%,#2d3561 60%,#4f46e5 100%)';
+  }
+}
+
+// ── Card number formatting + network detection ─────────────────────────────
+function formatCardNumber(input) {
+  let v = input.value.replace(/\D/g,'').substring(0,16);
+  input.value = v.match(/.{1,4}/g)?.join(' ') || v;
+  const display = v.padEnd(16,'•').match(/.{1,4}/g).join(' ');
+  document.getElementById('card-display').textContent = display;
+  // Network detection
+  const icon = document.getElementById('card-type-icon');
+  const net = document.getElementById('card-network');
+  if (v.startsWith('4')) { icon.textContent = '💳'; net.textContent = 'VISA'; }
+  else if (/^5[1-5]/.test(v)) { icon.textContent = '💳'; net.textContent = 'MC'; }
+  else if (v.startsWith('6')) { icon.textContent = '💳'; net.textContent = 'RuPay'; }
+  else if (v.startsWith('37') || v.startsWith('34')) { icon.textContent = '💳'; net.textContent = 'AMEX'; }
+  else { icon.textContent = '💳'; net.textContent = '💳'; }
+}
+
+function updateHolder(val) {
+  document.getElementById('holder-display').textContent = val.toUpperCase() || 'YOUR NAME';
+}
+
+function formatExpiry(input) {
+  let raw = input.value.replace(/\D/g,'').substring(0,4);
+  // Clamp month to 01-12
+  if (raw.length >= 1) {
+    let m1 = parseInt(raw[0]);
+    if (m1 > 1) raw = '0' + raw; // auto-prefix 0 for months 2-9
+  }
+  if (raw.length >= 2) {
+    let month = parseInt(raw.substring(0,2));
+    if (month < 1) raw = '01' + raw.substring(2);
+    if (month > 12) raw = '12' + raw.substring(2);
+  }
+  let formatted = raw;
+  if (raw.length > 2) formatted = raw.substring(0,2) + ' / ' + raw.substring(2,4);
+  input.value = formatted;
+  // Update card display
+  let displayVal = formatted || 'MM/YY';
+  document.getElementById('expiry-display').textContent = displayVal;
+  // Visual feedback — red border if incomplete
+  if (raw.length > 0 && raw.length < 4) {
+    input.style.borderColor = '#f59e0b';
+  } else if (raw.length === 4) {
+    input.style.borderColor = '#10b981';
+  } else {
+    input.style.borderColor = '';
+  }
+}
+
+// ── Bank selection ─────────────────────────────────────────────────────────
+function selectBank(name, icon, el) {
+  document.querySelectorAll('.bank-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('card_bank_input').value = name;
+  document.getElementById('bank-display').textContent = name;
+}
+
+// ── EMI selection ──────────────────────────────────────────────────────────
+function selectEmi(months, el) {
+  selectedEmi = months;
+  document.getElementById('emi_months_input').value = months;
+  document.querySelectorAll('.emi-plan').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+  updatePayBtn();
+  updateEmiSummary(months);
+}
+
+function updateEmiSummary(months) {
+  const d = emiData[months];
+  if (!d) return;
+  document.getElementById('emi-summary').style.display = 'block';
+  document.getElementById('emi-summary-content').innerHTML =
+    `<div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+       <span>Monthly EMI</span><strong>₹${d.monthly.toLocaleString('en-IN')}</strong>
+     </div>
+     <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+       <span>Duration</span><strong>${months} months</strong>
+     </div>
+     <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+       <span>Interest</span><strong>${d.rate}% p.a.</strong>
+     </div>
+     <div style="display:flex;justify-content:space-between;border-top:1px solid #c7d2fe;margin-top:6px;padding-top:6px;">
+       <span>Total amount</span><strong>₹${d.total.toLocaleString('en-IN')}</strong>
+     </div>`;
+}
+
+function updatePayBtn() {
+  if (currentMethod === 'emi' && selectedEmi) {
+    const d = emiData[selectedEmi];
+    document.getElementById('pay-btn-label').textContent =
+      `Start EMI @ ₹${d.monthly.toLocaleString('en-IN')}/mo`;
+  } else if (currentMethod === 'emi') {
+    document.getElementById('pay-btn-label').textContent = 'Select an EMI plan';
+  }
+}
+
+// ── Submit with processing animation ──────────────────────────────────────
+function submitPayment() {
+  if (currentMethod === 'emi' && !selectedEmi) {
+    alert('Please select an EMI plan to continue.');
+    return;
+  }
+  // Show processing overlay with step messages
+  const overlay = document.getElementById('processing-overlay');
+  const sub = document.getElementById('processing-sub');
+  overlay.classList.add('show');
+  const steps = [
+    'Validating card details...',
+    'Contacting your bank...',
+    'Verifying OTP authentication...',
+    'Authorising transaction...',
+    'Confirming booking...',
+  ];
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < steps.length) { sub.textContent = steps[i++]; }
+    else { clearInterval(interval); }
+  }, 600);
+  // Submit after 3.2s (realistic feel)
+  setTimeout(() => {
+    document.getElementById('payment-form').submit();
+  }, 3200);
+}
+
+// Restore prefilled EMI state
+{% if prefill and prefill.emi_months %}
+updateEmiSummary({{ prefill.emi_months }});
+{% endif %}
+{% if prefill and prefill.card_bank %}
+document.querySelectorAll('.bank-btn').forEach(b => {
+  if (b.textContent.trim().includes('{{ prefill.card_bank }}')) b.classList.add('selected');
+});
+{% endif %}
+</script>
+{% endblock %}

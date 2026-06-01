@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Customer Dashboard{% endblock %}
+{% block head %}
+<style>
+.car-img{width:100%;height:170px;object-fit:cover;border-radius:10px;margin-bottom:12px;transition:transform .2s;}
+.car-card:hover .car-img{transform:scale(1.03);}
+.car-img-wrap{overflow:hidden;border-radius:10px;margin-bottom:12px;}
+.car-img-placeholder{width:100%;height:170px;background:linear-gradient(135deg,#e2e8f0,#f8fafc);border-radius:10px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;font-size:56px;color:#94a3b8;}
+</style>
+{% endblock %}
+
+{% block topnav %}
+<a href="/customer" class="active">Dashboard</a>
+{% endblock %}
+
+{% block sidebar %}
+<nav class="sidebar">
+  <div class="sidebar-section">Menu</div>
+  <a href="#cars" data-icon="🚗" onclick="show('cars')">Browse Cars</a>
+  <a href="#book" data-icon="📋" onclick="show('book')">Book a Car</a>
+  <a href="#testdrive" data-icon="🔑" onclick="show('testdrive')">Test Drive</a>
+  <a href="#orders" data-icon="📦" onclick="show('orders')">My Orders</a>
+  <a href="#feedback" data-icon="⭐" onclick="show('feedback')">Feedback</a>
+  <div class="sidebar-section">Account</div>
+  <a href="#profile" data-icon="👤" onclick="show('profile')">Profile</a>
+  <a href="/logout" data-icon="🚪">Logout</a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<!-- SECTION: Cars -->
+<div id="sec-cars" class="section">
+  <div class="page-header">
+    <h1>Available Cars</h1>
+    <p>Browse our current showroom inventory</p>
+  </div>
+  <div class="card-grid">
+    {% for car in cars %}
+    <div class="car-card">
+      {% if car.image_filename %}
+        <div class="car-img-wrap">
+          <img src="/static/car_images/{{ car.image_filename }}" alt="{{ car.car_name }} {{ car.model }}" class="car-img">
+        </div>
+      {% else %}
+        <div class="car-img-placeholder">🚘</div>
+      {% endif %}
+      <h3>{{ car.car_name }}</h3>
+      <p style="color:var(--text-muted);font-size:13px;">{{ car.model }}</p>
+      <div class="price">₹{{ "{:,.0f}".format(car.price) }}</div>
+      <span class="badge badge-green">Available</span>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="selectCar({{ car.car_id }}, '{{ car.car_name }} {{ car.model }}', {{ car.price }})">Book Car</button>
+        <button class="btn btn-outline btn-sm" onclick="selectTestDriveCar({{ car.car_id }}, '{{ car.car_name }} {{ car.model }}')">Test Drive</button>
+      </div>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);">No cars available at the moment.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- SECTION: Book Car -->
+<div id="sec-book" class="section" style="display:none;">
+  <div class="page-header">
+    <h1>Book a Car</h1>
+    <p>Select a car and complete payment</p>
+  </div>
+  <div class="card" style="max-width:480px;">
+    <form method="post" action="/customer/book-car">
+      <div class="form-group">
+        <label>Select Car</label>
+        <select name="car_id" id="book-car-select" class="form-control" required>
+          <option value="">Choose a car...</option>
+          {% for car in cars %}
+          <option value="{{ car.car_id }}">{{ car.car_name }} {{ car.model }} — ₹{{ "{:,.0f}".format(car.price) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+        💳 You'll be redirected to our secure Stripe payment page after selecting your car.
+      </p>
+      <button type="submit" class="btn btn-primary">Proceed to Payment →</button>
+    </form>
+  </div>
+</div>
+
+<!-- SECTION: Test Drive -->
+<div id="sec-testdrive" class="section" style="display:none;">
+  <div class="page-header">
+    <h1>Book a Test Drive</h1>
+    <p>Schedule a test drive at your convenience</p>
+  </div>
+  <div class="card" style="max-width:480px;">
+    <form method="post" action="/customer/book-test-drive">
+      <div class="form-group">
+        <label>Select Car</label>
+        <select name="car_id" id="td-car-select" class="form-control" required>
+          <option value="">Choose a car...</option>
+          {% for car in cars %}
+          <option value="{{ car.car_id }}">{{ car.car_name }} {{ car.model }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Preferred Date</label>
+        <input type="date" name="booking_date" class="form-control" id="td-date"
+               min="{{ today }}" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Book Test Drive</button>
+    </form>
+  </div>
+
+  {% if test_drives %}
+  <div style="margin-top:24px;">
+    <h2 style="font-size:16px;font-weight:700;margin-bottom:12px;">Your Test Drive History</h2>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Car</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for td in test_drives %}
+          <tr>
+            <td>{{ td.car.car_name }} {{ td.car.model }}</td>
+            <td>{{ td.booking_date }}</td>
+            <td><span class="badge {% if td.status == 'Completed' %}badge-green{% else %}badge-yellow{% endif %}">{{ td.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- SECTION: Orders -->
+<div id="sec-orders" class="section" style="display:none;">
+  <div class="page-header">
+    <h1>My Orders</h1>
+    <p>Your car purchase history</p>
+  </div>
+  {% if orders %}
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th>Car</th><th>Model</th><th>Price</th><th>Payment</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td><strong>{{ o.car_name }}</strong></td>
+          <td>{{ o.model }}</td>
+          <td>₹{{ "{:,.0f}".format(o.price) }}</td>
+          <td>
+            <span class="badge {% if o.payment_status == 'paid' %}badge-green{% elif o.payment_status == 'failed' %}badge-red{% else %}badge-yellow{% endif %}">
+              {{ o.payment_status|title }}
+            </span>
+          </td>
+          <td style="color:var(--text-muted);font-size:13px;">{{ o.booked_at.strftime('%d %b %Y') if o.booked_at else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;padding:40px;color:var(--text-muted);">
+    <div style="font-size:48px;margin-bottom:12px;">🛒</div>
+    <p>No orders yet. Browse our cars and book one!</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- SECTION: Feedback -->
+<div id="sec-feedback" class="section" style="display:none;">
+  <div class="page-header">
+    <h1>Feedback</h1>
+    <p>Share your experience with us</p>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+    <div class="card">
+      <h2 style="font-size:15px;font-weight:700;margin-bottom:16px;">Submit Feedback</h2>
+      <form method="post" action="/customer/feedback">
+        <div class="form-group">
+          <label>Rating</label>
+          <select name="rating" class="form-control" required>
+            <option value="">Select rating</option>
+            <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+            <option value="4">⭐⭐⭐⭐ Good</option>
+            <option value="3">⭐⭐⭐ Average</option>
+            <option value="2">⭐⭐ Poor</option>
+            <option value="1">⭐ Very Poor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Comments</label>
+          <textarea name="comments" class="form-control" rows="4" placeholder="Tell us about your experience..." required style="resize:vertical;"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit</button>
+      </form>
+    </div>
+    <div>
+      <h2 style="font-size:15px;font-weight:700;margin-bottom:12px;">Customer Reviews</h2>
+      {% for fb in feedbacks %}
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:14px;">{{ fb.user.fullname }}</strong>
+          <span>{{ '⭐' * fb.rating }}</span>
+        </div>
+        <p style="font-size:13px;color:var(--text-muted);">{{ fb.comments }}</p>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">{{ fb.feedback_date.strftime('%d %b %Y') }}</p>
+      </div>
+      {% else %}
+      <p style="color:var(--text-muted);font-size:14px;">No reviews yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: Profile -->
+<div id="sec-profile" class="section" style="display:none;">
+  <div class="page-header"><h1>Profile</h1></div>
+  <div class="card" style="max-width:400px;">
+    <p style="margin-bottom:4px;font-size:13px;color:var(--text-muted);">Full Name</p>
+    <p style="font-size:16px;font-weight:600;margin-bottom:16px;">{{ user.fullname }}</p>
+    <p style="margin-bottom:4px;font-size:13px;color:var(--text-muted);">Username</p>
+    <p style="font-size:16px;font-weight:600;margin-bottom:20px;">{{ user.username }}</p>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin-bottom:20px;">
+    <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;">Change Password</h3>
+    <form method="post" action="/change-password">
+      <div class="form-group">
+        <label>Current Password</label>
+        <input type="password" name="current_password" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" name="new_password" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Update Password</button>
+    </form>
+  </div>
+</div>
+
+<script>
+// Set today's date as minimum for test drive
+document.getElementById('td-date').min = new Date().toISOString().split('T')[0];
+
+function show(sec) {
+  document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+  document.getElementById('sec-' + sec).style.display = 'block';
+  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+function selectCar(id, name, price) {
+  show('book');
+  document.getElementById('book-car-select').value = id;
+}
+
+function selectTestDriveCar(id, name) {
+  show('testdrive');
+  document.getElementById('td-car-select').value = id;
+}
+
+// Show cars section by default
+document.querySelector('.sidebar a[href="#cars"]').click();
+</script>
+{% endblock %}

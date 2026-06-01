@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Service Provider Dashboard{% endblock %}
+{% block head %}
+<style>
+.car-img{width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:12px;}
+.car-img-placeholder{width:100%;height:150px;background:linear-gradient(135deg,#e2e8f0,#f1f5f9);border-radius:8px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;font-size:48px;color:#94a3b8;}
+.img-upload-area{border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg);}
+.img-upload-area:hover{border-color:var(--accent);background:#eef2ff;}
+.img-upload-area input[type=file]{display:none;}
+.img-preview-sp{width:100%;max-height:200px;object-fit:cover;border-radius:8px;margin-top:10px;display:none;border:2px solid var(--accent);}
+.req-history-card{display:flex;gap:14px;align-items:flex-start;padding:14px;background:var(--bg);border-radius:10px;margin-bottom:10px;}
+.req-thumb{width:72px;height:56px;object-fit:cover;border-radius:7px;flex-shrink:0;}
+.req-thumb-placeholder{width:72px;height:56px;background:#e2e8f0;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+</style>
+{% endblock %}
+
+{% block topnav %}<a href="/service-provider" class="active">Dashboard</a>{% endblock %}
+
+{% block sidebar %}
+<nav class="sidebar">
+  <div class="sidebar-section">Menu</div>
+  <a href="#cars" data-icon="🚗" onclick="show('cars')">View Cars</a>
+  <a href="#request" data-icon="📬" onclick="show('request')">Request Car</a>
+  <a href="#testdrives" data-icon="🔑" onclick="show('testdrives')">Test Drives</a>
+  <a href="#bookings" data-icon="📋" onclick="show('bookings')">Booked Cars</a>
+  <div class="sidebar-section">Account</div>
+  <a href="#profile" data-icon="👤" onclick="show('profile')">Profile</a>
+  <a href="/logout" data-icon="🚪">Logout</a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<!-- SECTION: Cars -->
+<div id="sec-cars" class="section">
+  <div class="page-header"><h1>Cars Inventory</h1><p>All cars in the showroom</p></div>
+  <div class="card-grid">
+    {% for car in cars %}
+    <div class="car-card">
+      {% if car.image_filename %}
+        <img src="/static/car_images/{{ car.image_filename }}" alt="{{ car.car_name }}" class="car-img">
+      {% else %}
+        <div class="car-img-placeholder">🚘</div>
+      {% endif %}
+      <h3>{{ car.car_name }}</h3>
+      <p style="color:var(--text-muted);font-size:13px;">{{ car.model }}</p>
+      <div class="price">₹{{ "{:,.0f}".format(car.price) }}</div>
+      <span class="badge {% if car.availability_status == 'Yes' %}badge-green{% else %}badge-red{% endif %}">
+        {{ "Available" if car.availability_status == "Yes" else "Sold Out" }}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- SECTION: Request Car -->
+<div id="sec-request" class="section" style="display:none;">
+  <div class="page-header"><h1>Request Car Addition</h1><p>Submit a request to add a car to the inventory</p></div>
+  {% if request.query_params.get('success') == 'request_submitted' %}
+  <div class="alert alert-success">✅ Request submitted! Admin will review it shortly.</div>
+  {% endif %}
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+    <!-- Form -->
+    <div class="card">
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:16px;">Submit New Request</h3>
+      <form method="post" action="/service-provider/request-car" enctype="multipart/form-data">
+        <div class="form-group"><label>Car Name / Brand</label><input type="text" name="car_name" class="form-control" required placeholder="e.g. Toyota"></div>
+        <div class="form-group"><label>Model</label><input type="text" name="car_model" class="form-control" required placeholder="e.g. Camry 2024"></div>
+        <div class="form-group"><label>Price (₹)</label><input type="number" name="car_price" class="form-control" required min="0" step="0.01"></div>
+        <div class="form-group">
+          <label>Car Photo</label>
+          <div class="img-upload-area" onclick="document.getElementById('sp-img-input').click()">
+            <div style="font-size:32px;">📷</div>
+            <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">Click to upload car photo</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">JPG, PNG, WEBP — max 5MB</div>
+            <img id="sp-img-preview" class="img-preview-sp">
+          </div>
+          <input type="file" id="sp-img-input" name="car_image" accept="image/*"
+                 onchange="previewSP(this)">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Submit Request</button>
+      </form>
+    </div>
+
+    <!-- My past requests -->
+    <div>
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:12px;">My Request History</h3>
+      {% for r in my_requests %}
+      <div class="req-history-card">
+        {% if r.image_filename %}
+          <img src="/static/car_images/{{ r.image_filename }}" class="req-thumb" alt="{{ r.car_name }}">
+        {% else %}
+          <div class="req-thumb-placeholder">🚘</div>
+        {% endif %}
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:14px;">{{ r.car_name }} {{ r.model }}</div>
+          <div style="font-size:13px;color:var(--text-muted);">₹{{ "{:,.0f}".format(r.price) }}</div>
+          <div style="margin-top:4px;">
+            <span class="badge {% if r.request_status == 'Approved' %}badge-green{% elif r.request_status == 'Rejected' %}badge-red{% else %}badge-yellow{% endif %}">
+              {{ r.request_status }}
+            </span>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <p style="color:var(--text-muted);font-size:13px;">No requests submitted yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: Test Drives -->
+<div id="sec-testdrives" class="section" style="display:none;">
+  <div class="page-header"><h1>Test Drive Bookings</h1></div>
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th>Customer</th><th>Car</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for td in test_drives %}
+        <tr>
+          <td>{{ td.user.fullname }}</td>
+          <td>{{ td.car.car_name }} {{ td.car.model }}</td>
+          <td>{{ td.booking_date }}</td>
+          <td><span class="badge {% if td.status == 'Completed' %}badge-green{% else %}badge-yellow{% endif %}">{{ td.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No test drives yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SECTION: Bookings -->
+<div id="sec-bookings" class="section" style="display:none;">
+  <div class="page-header"><h1>Booked Cars</h1></div>
+  <div class="card-grid">
+    {% for b in booked_cars %}
+    <div class="car-card">
+      <h3>{{ b.car_name }}</h3>
+      <p style="color:var(--text-muted);font-size:13px;">{{ b.model }}</p>
+      <div class="price">₹{{ "{:,.0f}".format(b.price) }}</div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+      <p style="font-size:13px;"><strong>{{ b.user.fullname }}</strong></p>
+      <p style="font-size:12px;color:var(--text-muted);">{{ b.user.email or '' }}</p>
+      <p style="font-size:12px;color:var(--text-muted);">{{ b.user.phone_number or '' }}</p>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);">No bookings yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- SECTION: Profile -->
+<div id="sec-profile" class="section" style="display:none;">
+  <div class="page-header"><h1>Profile</h1></div>
+  <div class="card" style="max-width:400px;">
+    <p style="color:var(--text-muted);font-size:13px;">Full Name</p>
+    <p style="font-size:16px;font-weight:600;margin-bottom:16px;">{{ user.fullname }}</p>
+    <hr style="border:none;border-top:1px solid var(--border);margin-bottom:16px;">
+    <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;">Change Password</h3>
+    <form method="post" action="/change-password">
+      <div class="form-group"><label>Current Password</label><input type="password" name="current_password" class="form-control" required></div>
+      <div class="form-group"><label>New Password</label><input type="password" name="new_password" class="form-control" required></div>
+      <button type="submit" class="btn btn-primary">Update Password</button>
+    </form>
+  </div>
+</div>
+
+<script>
+function show(sec) {
+  document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+  document.getElementById('sec-' + sec).style.display = 'block';
+}
+show('cars');
+
+function previewSP(input) {
+  const preview = document.getElementById('sp-img-preview');
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoShowroom — Car Showroom Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#0f172a;color:white;min-height:100vh;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:20px 60px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.07);}
+.nav-brand{font-size:18px;font-weight:700;color:white;letter-spacing:-.3px;}
+.nav-brand span{color:#a5b4fc;}
+.nav-links{display:flex;gap:8px;}
+.nav-links a{padding:9px 18px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:500;transition:all .15s;}
+.btn-ghost{color:rgba(255,255,255,.7);}
+.btn-ghost:hover{background:rgba(255,255,255,.08);color:white;}
+.btn-solid{background:#4f46e5;color:white;}
+.btn-solid:hover{background:#6366f1;}
+
+.hero{text-align:center;padding:100px 20px 80px;max-width:760px;margin:0 auto;}
+.hero-badge{display:inline-block;background:rgba(79,70,229,.2);border:1px solid rgba(79,70,229,.4);color:#a5b4fc;padding:6px 16px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:24px;}
+.hero h1{font-size:58px;font-weight:800;line-height:1.1;letter-spacing:-2px;margin-bottom:20px;background:linear-gradient(135deg,#fff 0%,#94a3b8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{font-size:18px;color:#94a3b8;line-height:1.7;margin-bottom:36px;max-width:560px;margin-left:auto;margin-right:auto;}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.hero-btn{padding:14px 28px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none;transition:all .2s;}
+.hero-btn-primary{background:#4f46e5;color:white;box-shadow:0 4px 20px rgba(79,70,229,.4);}
+.hero-btn-primary:hover{background:#6366f1;transform:translateY(-2px);}
+.hero-btn-outline{background:rgba(255,255,255,.06);color:white;border:1px solid rgba(255,255,255,.15);}
+.hero-btn-outline:hover{background:rgba(255,255,255,.1);}
+
+.features{padding:80px 60px;max-width:1100px;margin:0 auto;}
+.features h2{text-align:center;font-size:32px;font-weight:700;margin-bottom:12px;color:white;}
+.features-sub{text-align:center;color:#64748b;font-size:15px;margin-bottom:48px;}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;}
+.feature-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:28px;transition:all .2s;}
+.feature-card:hover{background:rgba(255,255,255,.07);border-color:rgba(79,70,229,.4);transform:translateY(-3px);}
+.feature-icon{font-size:32px;margin-bottom:14px;}
+.feature-card h3{font-size:16px;font-weight:700;margin-bottom:8px;color:white;}
+.feature-card p{font-size:13px;color:#64748b;line-height:1.6;}
+
+.roles{padding:0 60px 80px;max-width:1100px;margin:0 auto;}
+.roles h2{text-align:center;font-size:28px;font-weight:700;margin-bottom:40px;}
+.roles-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.role-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:28px;text-align:center;}
+.role-card .role-icon{font-size:40px;margin-bottom:14px;}
+.role-card h3{font-size:16px;font-weight:700;margin-bottom:10px;}
+.role-card ul{list-style:none;font-size:13px;color:#64748b;line-height:2;}
+
+footer{border-top:1px solid rgba(255,255,255,.07);padding:24px 60px;text-align:center;color:#334155;font-size:13px;}
+
+@media(max-width:768px){
+  nav{padding:16px 20px;}
+  .hero{padding:60px 20px;}
+  .hero h1{font-size:36px;}
+  .features,.roles{padding:40px 20px;}
+  .roles-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-brand">🚗 <span>Auto</span>Showroom</div>
+  <div class="nav-links">
+    <a href="/login" class="nav-links btn-ghost">Login</a>
+    <a href="/signup" class="nav-links btn-solid">Sign Up</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">✨ Now with AI Chatbot</div>
+  <h1>Your Dream Car Awaits</h1>
+  <p>A modern, intelligent car showroom management system for customers, service providers, and admins — with an AI assistant to guide every purchase.</p>
+  <div class="hero-btns">
+    <a href="/login" class="hero-btn hero-btn-primary">Get Started →</a>
+    <a href="/signup" class="hero-btn hero-btn-outline">Create Account</a>
+  </div>
+</div>
+
+<div class="features">
+  <h2>Everything You Need</h2>
+  <p class="features-sub">Built with FastAPI, SQLite, and OpenAI — a complete showroom platform</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <h3>AI Sales Assistant</h3>
+      <p>AutoBot collects customer requirements, suggests matching cars, and sends leads directly to your admin dashboard.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💳</div>
+      <h3>Real Stripe Payments</h3>
+      <p>Secure, encrypted payments via Stripe. No more fake card fields — real transaction tracking with webhooks.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔑</div>
+      <h3>Test Drive Booking</h3>
+      <p>Customers can book test drives for any available car. Admins and providers can update status in real time.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Admin Dashboard</h3>
+      <p>Full control over inventory, car requests, bookings, and chatbot leads — all in one clean interface.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⭐</div>
+      <h3>Customer Feedback</h3>
+      <p>Customers rate and review their experience. Reviews are visible on the login page and dashboard.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔒</div>
+      <h3>Secure Auth</h3>
+      <p>bcrypt password hashing, JWT session cookies, and role-based access for all three user types.</p>
+    </div>
+  </div>
+</div>
+
+<div class="roles">
+  <h2>Three Roles, One Platform</h2>
+  <div class="roles-grid">
+    <div class="role-card">
+      <div class="role-icon">👤</div>
+      <h3>Customer</h3>
+      <ul>
+        <li>Browse available cars</li>
+        <li>Book cars with Stripe</li>
+        <li>Schedule test drives</li>
+        <li>Chat with AutoBot</li>
+        <li>Submit feedback</li>
+      </ul>
+    </div>
+    <div class="role-card">
+      <div class="role-icon">🔧</div>
+      <h3>Service Provider</h3>
+      <ul>
+        <li>View car inventory</li>
+        <li>Request car additions</li>
+        <li>View test drive schedule</li>
+        <li>See all bookings</li>
+      </ul>
+    </div>
+    <div class="role-card">
+      <div class="role-icon">⚙️</div>
+      <h3>Admin</h3>
+      <ul>
+        <li>Manage inventory</li>
+        <li>Approve/reject requests</li>
+        <li>Update test drive status</li>
+        <li>View chatbot leads</li>
+        <li>Track all bookings</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>© 2025 AutoShowroom Management System · Built with FastAPI + OpenAI</footer>
+</body>
+</html>

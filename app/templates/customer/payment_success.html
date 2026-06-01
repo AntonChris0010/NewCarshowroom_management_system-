@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Payment Successful — {{ car.car_name }}{% endblock %}
+
+{% block head %}
+<style>
+@keyframes scaleIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fadeUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes confetti{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+.success-wrap{max-width:560px;margin:0 auto;text-align:center;}
+.success-icon{width:80px;height:80px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:36px;animation:scaleIn .5s cubic-bezier(.34,1.56,.64,1) forwards;}
+.success-title{font-size:26px;font-weight:800;color:var(--text);margin-bottom:6px;animation:fadeUp .4s .2s ease both;}
+.success-sub{color:var(--text-muted);font-size:15px;animation:fadeUp .4s .3s ease both;}
+.txn-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin:24px 0;text-align:left;animation:fadeUp .4s .4s ease both;}
+.txn-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;}
+.txn-row:last-child{border-bottom:none;}
+.txn-label{color:var(--text-muted);}
+.txn-val{font-weight:600;color:var(--text);}
+.txn-id{font-family:monospace;color:#4f46e5;font-size:13px;}
+.badge-paid{background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;}
+.card-masked{font-family:monospace;letter-spacing:2px;}
+.emi-info{background:#eef2ff;border-radius:10px;padding:14px;margin-top:12px;border:1px solid #c7d2fe;}
+.emi-info-title{font-size:12px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+.action-btns{display:flex;gap:12px;justify-content:center;animation:fadeUp .4s .6s ease both;}
+.btn-success-primary{background:#4f46e5;color:white;padding:13px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;transition:all .15s;}
+.btn-success-primary:hover{background:#6366f1;}
+.btn-success-outline{background:var(--surface);color:var(--text);padding:13px 28px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px;border:1px solid var(--border);transition:all .15s;}
+.btn-success-outline:hover{background:var(--bg);}
+/* Confetti pieces */
+.confetti-piece{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;animation:confetti 3s ease-in forwards;}
+</style>
+{% endblock %}
+
+{% block topnav %}<a href="/customer">← Dashboard</a>{% endblock %}
+
+{% block content %}
+<!-- Confetti -->
+<div id="confetti-container"></div>
+
+<div class="success-wrap">
+  <div class="success-icon">✓</div>
+  <div class="success-title">Payment Successful!</div>
+  <div class="success-sub">Your {{ car.car_name }} {{ car.model }} has been booked. Congratulations! 🎉</div>
+
+  <div class="txn-card">
+    <div class="txn-row">
+      <span class="txn-label">Transaction ID</span>
+      <span class="txn-val txn-id">{{ booking.transaction_id }}</span>
+    </div>
+    <div class="txn-row">
+      <span class="txn-label">Car</span>
+      <span class="txn-val">{{ car.car_name }} {{ car.model }}</span>
+    </div>
+    <div class="txn-row">
+      <span class="txn-label">Amount Paid</span>
+      <span class="txn-val" style="color:#4f46e5;font-size:16px;">₹{{ "{:,.0f}".format(booking.price) }}</span>
+    </div>
+    <div class="txn-row">
+      <span class="txn-label">Payment Method</span>
+      <span class="txn-val">
+        {% if booking.payment_method == 'debit_card' %}💳 Debit Card
+        {% elif booking.payment_method == 'credit_card' %}🏦 Credit Card
+        {% elif booking.payment_method == 'emi' %}📅 EMI
+        {% endif %}
+      </span>
+    </div>
+    <div class="txn-row">
+      <span class="txn-label">Card</span>
+      <span class="txn-val card-masked">{{ booking.card_bank }} •••• {{ booking.card_last4 }}</span>
+    </div>
+    <div class="txn-row">
+      <span class="txn-label">Cardholder</span>
+      <span class="txn-val">{{ booking.card_holder }}</span>
+    </div>
+    <div class="txn-row">
+      <span class="txn-label">Date & Time</span>
+      <span class="txn-val">{{ booking.paid_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+    </div>
+    <div class="txn-row">
+      <span class="txn-label">Status</span>
+      <span class="badge-paid">✓ PAID</span>
+    </div>
+
+    {% if booking.payment_method == 'emi' and booking.emi_months %}
+    <div class="emi-info">
+      <div class="emi-info-title">📅 EMI Details</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+        <div><span style="color:var(--text-muted);">Monthly EMI</span><br><strong>₹{{ "{:,.0f}".format(booking.emi_monthly) }}</strong></div>
+        <div><span style="color:var(--text-muted);">Tenure</span><br><strong>{{ booking.emi_months }} months</strong></div>
+        <div><span style="color:var(--text-muted);">Interest Rate</span><br><strong>{{ booking.emi_interest_rate }}% p.a.</strong></div>
+        <div><span style="color:var(--text-muted);">Total Payable</span><br><strong>₹{{ "{:,.0f}".format(booking.emi_monthly * booking.emi_months) }}</strong></div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:10px;padding:12px 16px;font-size:13px;color:#92400e;margin-bottom:24px;text-align:left;">
+    📞 Our team will contact you within 24 hours to arrange delivery. Keep your transaction ID handy.
+  </div>
+
+  <div class="action-btns">
+    <a href="/customer" class="btn-success-primary">Go to Dashboard</a>
+    <a href="javascript:window.print()" class="btn-success-outline">🖨️ Print Receipt</a>
+  </div>
+</div>
+
+<script>
+// Confetti animation
+const colors = ['#4f46e5','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4'];
+const container = document.getElementById('confetti-container');
+for (let i = 0; i < 60; i++) {
+  const piece = document.createElement('div');
+  piece.className = 'confetti-piece';
+  piece.style.cssText = `
+    left:${Math.random()*100}vw;
+    top:-10px;
+    background:${colors[Math.floor(Math.random()*colors.length)]};
+    animation-delay:${Math.random()*2}s;
+    animation-duration:${2+Math.random()*2}s;
+    transform:rotate(${Math.random()*360}deg);
+    width:${6+Math.random()*8}px;
+    height:${6+Math.random()*8}px;
+    border-radius:${Math.random()>0.5?'50%':'2px'};
+  `;
+  container.appendChild(piece);
+}
+</script>
+{% endblock %}

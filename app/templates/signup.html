@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign Up — AutoShowroom</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a1f36 0%,#2d3561 100%);padding:20px;}
+.box{background:white;border-radius:20px;padding:40px;width:100%;max-width:440px;box-shadow:0 24px 60px rgba(0,0,0,.3);}
+.logo{text-align:center;margin-bottom:24px;}
+.logo h1{font-size:20px;font-weight:700;color:#1a1f36;}
+.logo p{color:#64748b;font-size:13px;margin-top:4px;}
+.role-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:20px;background:#f1f5f9;padding:4px;border-radius:10px;}
+.role-tabs label{display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;color:#64748b;transition:all .15s;}
+.role-tabs input[type=radio]{display:none;}
+.role-tabs input[type=radio]:checked + span{background:white;color:#4f46e5;box-shadow:0 1px 4px rgba(0,0,0,.1);}
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.form-control{width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;transition:border-color .15s;}
+.form-control:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.1);}
+.btn{width:100%;padding:12px;background:#4f46e5;color:white;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn:hover{background:#6366f1;}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;}
+.alert-error{background:#fee2e2;color:#991b1b;}
+.links{text-align:center;margin-top:14px;font-size:13px;color:#64748b;}
+.links a{color:#4f46e5;text-decoration:none;font-weight:500;}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-right:44px;}
+.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;padding:2px;display:flex;align-items:center;border-radius:4px;transition:color .15s;}
+.pw-toggle:hover{color:#4f46e5;}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">
+    <h1>🚗 Create Account</h1>
+    <p>Join AutoShowroom today</p>
+  </div>
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+  <form method="post" action="/signup">
+    <div class="role-tabs">
+      <label>
+        <input type="radio" name="user_type" value="customer" {% if role != 'service_provider' %}checked{% endif %}>
+        <span>👤 Customer</span>
+      </label>
+      <label>
+        <input type="radio" name="user_type" value="service_provider" {% if role == 'service_provider' %}checked{% endif %}>
+        <span>🔧 Service Provider</span>
+      </label>
+    </div>
+    <div class="form-group"><label>Username</label><input type="text" name="username" class="form-control" required placeholder="Choose a username"></div>
+    <div class="form-group"><label>Full Name</label><input type="text" name="fullname" class="form-control" required placeholder="Your full name"></div>
+    <div class="form-group"><label>Email</label><input type="email" name="email" class="form-control" required placeholder="you@email.com"></div>
+    <div class="form-group"><label>Phone</label><input type="tel" name="phone_number" class="form-control" required placeholder="+91 ..."></div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="pw-wrap">
+        <input type="password" name="password" id="pw-field" class="form-control" required placeholder="Min 8 characters">
+        <button type="button" class="pw-toggle" onclick="togglePw()" id="pw-eye" title="Show password"></button>
+      </div>
+    </div>
+    <button type="submit" class="btn">Create Account</button>
+  </form>
+  <div class="links">Already have an account? <a href="/login">Login</a></div>
+</div>
+<script>
+const EYE_OPEN = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_CLOSED = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+function togglePw() {
+  const field = document.getElementById('pw-field');
+  const btn   = document.getElementById('pw-eye');
+  if (field.type === 'password') {
+    field.type = 'text';
+    btn.innerHTML = EYE_CLOSED;
+    btn.title = 'Hide password';
+  } else {
+    field.type = 'password';
+    btn.innerHTML = EYE_OPEN;
+    btn.title = 'Show password';
+  }
+  field.focus();
+}
+// Set initial icon
+document.getElementById('pw-eye').innerHTML = EYE_OPEN;
+</script>
+</body>
+</html>

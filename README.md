@@ -8,35 +8,35 @@
 
 ### Landing Page
 <!-- Add screenshot: screenshots/landing.png -->
-![Landing Page](screenshots/landing.png)
+![Landing Page](screenshots/LandingPage.png)
 
 ### Login Page
 <!-- Add screenshot: screenshots/login.png -->
-![Login](screenshots/login.png)
+![Login](screenshots/LoginPage.png)
 
 ### Customer Dashboard
 <!-- Add screenshot: screenshots/customer_dashboard.png -->
-![Customer Dashboard](screenshots/customer_dashboard.png)
+![Customer Dashboard](screenshots/CustomerDashboard.png)
 
 ### Payment Page
 <!-- Add screenshot: screenshots/payment.png -->
-![Payment](screenshots/payment.png)
+![Payment](screenshots/PaymentPage.png)
 
 ### Payment Success
 <!-- Add screenshot: screenshots/payment_success.png -->
-![Payment Success](screenshots/payment_success.png)
+![Payment Success](screenshots/PaymentSuccess.png)
 
 ### Admin Dashboard
 <!-- Add screenshot: screenshots/admin_dashboard.png -->
-![Admin Dashboard](screenshots/admin_dashboard.png)
+![Admin Dashboard](screenshots/AdminDashboard.png)
 
 ### AutoBot Chatbot
 <!-- Add screenshot: screenshots/chatbot.png -->
-![Chatbot](screenshots/chatbot.png)
+![Chatbot](screenshots/AiChatbot.png)
 
 ### Service Provider Dashboard
 <!-- Add screenshot: screenshots/service_provider.png -->
-![Service Provider](screenshots/service_provider.png)
+![Service Provider](screenshots/ServiceProviderDashboard.png)
 
 ---
 

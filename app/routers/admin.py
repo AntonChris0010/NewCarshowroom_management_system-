@@ -122,6 +122,25 @@ async def update_car_image(
     return RedirectResponse("/admin", status_code=302)
 
 
+@router.post("/cars/delete")
+async def delete_car(
+    request: Request,
+    car_id: int = Form(...),
+    db: Session = Depends(get_db)
+):
+    admin_guard(request)
+    car = db.query(Car).filter(Car.car_id == car_id).first()
+    if car:
+        # Delete image file if exists
+        if car.image_filename:
+            img_path = os.path.join(UPLOAD_DIR, car.image_filename)
+            if os.path.exists(img_path):
+                os.remove(img_path)
+        db.delete(car)
+        db.commit()
+    return RedirectResponse("/admin?tab=cars&deleted=1", status_code=302)
+
+
 @router.post("/requests/handle")
 async def handle_car_request(
     request: Request,

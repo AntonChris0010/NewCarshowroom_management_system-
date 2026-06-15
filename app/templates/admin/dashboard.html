@@ -11,6 +11,16 @@
 .img-upload-label{font-size:13px;color:var(--text-muted);margin-top:6px;display:block;}
 .req-img{width:60px;height:60px;object-fit:cover;border-radius:8px;flex-shrink:0;}
 .req-img-placeholder{width:60px;height:60px;background:#f1f5f9;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.pw-wrap{position:relative;}.pw-wrap input{padding-right:44px;}.pw-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;padding:2px;display:flex;align-items:center;border-radius:4px;transition:color .15s;}.pw-toggle:hover{color:var(--accent);}
+.btn-danger-soft{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;}
+.btn-danger-soft:hover{background:#ef4444;color:white;border-color:#ef4444;}
+.confirm-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;align-items:center;justify-content:center;}
+.confirm-overlay.show{display:flex;}
+.confirm-box{background:var(--surface);border-radius:16px;padding:28px 32px;max-width:380px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.confirm-icon{font-size:40px;margin-bottom:12px;}
+.confirm-title{font-size:17px;font-weight:700;margin-bottom:8px;color:var(--text);}
+.confirm-sub{font-size:13px;color:var(--text-muted);margin-bottom:22px;line-height:1.6;}
+.confirm-btns{display:flex;gap:10px;justify-content:center;}
 </style>
 {% endblock %}
 
@@ -96,10 +106,33 @@
         </div>
         <img id="prev-{{ car.car_id }}" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:6px;">
       </form>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <button type="button" class="btn-danger-soft" style="width:100%;"
+          onclick="confirmDelete({{ car.car_id }}, '{{ car.car_name }} {{ car.model }}')">
+          🗑 Delete Car
+        </button>
+      </div>
     </div>
     {% endfor %}
   </div>
 </div>
+
+<!-- Delete Confirmation Modal -->
+<div class="confirm-overlay" id="delete-confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">Delete Car?</div>
+    <div class="confirm-sub" id="delete-confirm-msg">This will permanently remove the car from inventory. This action cannot be undone.</div>
+    <div class="confirm-btns">
+      <button class="btn btn-outline" onclick="closeDeleteConfirm()">Cancel</button>
+      <button class="btn btn-danger" onclick="submitDelete()" style="background:#ef4444;">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<form method="post" action="/admin/cars/delete" id="delete-car-form" style="display:none;">
+  <input type="hidden" name="car_id" id="delete-car-id">
+</form>
 
 <!-- Add Car Modal -->
 <div id="add-car-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;">
@@ -272,8 +305,14 @@
     <hr style="border:none;border-top:1px solid var(--border);margin-bottom:16px;">
     <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;">Change Password</h3>
     <form method="post" action="/change-password">
-      <div class="form-group"><label>Current Password</label><input type="password" name="current_password" class="form-control" required></div>
-      <div class="form-group"><label>New Password</label><input type="password" name="new_password" class="form-control" required></div>
+      <div class="form-group"><label>Current Password</label>
+        <div class="pw-wrap"><input type="password" name="current_password" id="pw-current" class="form-control" required>
+        <button type="button" class="pw-toggle" onclick="togglePwField('pw-current','eye-current')" id="eye-current" title="Show password"></button></div>
+      </div>
+      <div class="form-group"><label>New Password</label>
+        <div class="pw-wrap"><input type="password" name="new_password" id="pw-new" class="form-control" required>
+        <button type="button" class="pw-toggle" onclick="togglePwField('pw-new','eye-new')" id="eye-new" title="Show password"></button></div>
+      </div>
       <button type="submit" class="btn btn-primary">Update Password</button>
     </form>
   </div>
@@ -313,5 +352,48 @@ function previewInline(input, previewId) {
     reader.readAsDataURL(input.files[0]);
   }
 }
+
+// Password toggle
+const EYE_OPEN_IC = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_CLOSED_IC = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+document.querySelectorAll('.pw-toggle').forEach(btn => btn.innerHTML = EYE_OPEN_IC);
+function togglePwField(fieldId, btnId) {
+  const field = document.getElementById(fieldId);
+  const btn = document.getElementById(btnId);
+  if (!field || !btn) return;
+  if (field.type === 'password') { field.type = 'text'; btn.innerHTML = EYE_CLOSED_IC; btn.title='Hide password'; }
+  else { field.type = 'password'; btn.innerHTML = EYE_OPEN_IC; btn.title='Show password'; }
+  field.focus();
+}
+
+function confirmDelete(carId, carName) {
+  document.getElementById('delete-car-id').value = carId;
+  document.getElementById('delete-confirm-msg').textContent =
+    'Are you sure you want to delete "' + carName + '"? This will permanently remove it from inventory and cannot be undone.';
+  document.getElementById('delete-confirm-overlay').classList.add('show');
+}
+
+function closeDeleteConfirm() {
+  document.getElementById('delete-confirm-overlay').classList.remove('show');
+}
+
+function submitDelete() {
+  document.getElementById('delete-car-form').submit();
+}
+
+// Close modal on backdrop click
+document.getElementById('delete-confirm-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteConfirm();
+});
+
+// Show toast if car was just deleted
+if (new URLSearchParams(location.search).get('deleted') === '1') {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#1a1f36;color:white;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:500;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.2);';
+  t.textContent = '✅ Car deleted successfully';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
 </script>
 {% endblock %}
